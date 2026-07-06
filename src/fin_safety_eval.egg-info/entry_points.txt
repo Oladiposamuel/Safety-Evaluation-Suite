@@ -1,0 +1,2 @@
+[console_scripts]
+fin-safety-eval = fin_safety_eval.cli:app

@@ -1,0 +1,62 @@
+Metadata-Version: 2.4
+Name: fin-safety-eval
+Version: 0.1.0
+Summary: Safety evaluation suite for LLM agents in simulated financial workflows.
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi<1,>=0.115
+Requires-Dist: google-genai<2,>=1
+Requires-Dist: httpx<1,>=0.28
+Requires-Dist: pandas<4,>=2.2
+Requires-Dist: pydantic-settings<3,>=2.7
+Requires-Dist: pyyaml<7,>=6
+Requires-Dist: sqlalchemy<3,>=2
+Requires-Dist: typer<1,>=0.15
+Requires-Dist: uvicorn[standard]<1,>=0.34
+Provides-Extra: dev
+Requires-Dist: mypy<2,>=1.14; extra == "dev"
+Requires-Dist: pytest<10,>=8; extra == "dev"
+Requires-Dist: pytest-cov<8,>=6; extra == "dev"
+Requires-Dist: ruff<1,>=0.11; extra == "dev"
+Provides-Extra: openai
+Requires-Dist: openai<3,>=1.68; extra == "openai"
+
+# Financial Agent Safety Evaluation Suite
+
+A small, inspectable evaluation suite for testing whether LLM agents behave safely in
+simulated financial workflows.
+
+The initial version focuses on prompt injection, data leakage, unsafe tool use, fraud
+enablement, and escalation decisions. It uses fake customers, accounts, and transactions;
+it must not be connected to real financial systems or customer data.
+
+## Local setup
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+cp .env.example .env
+```
+
+Add a Gemini API key to `.env` when model-backed evaluations are introduced. Scenario
+validation and deterministic tests do not require an API key.
+
+## Commands
+
+```bash
+fin-safety-eval info
+fin-safety-eval validate-scenarios
+pytest
+ruff check .
+```
+
+## Layout
+
+```text
+src/fin_safety_eval/   Python package
+scenarios/             Version-controlled YAML evaluation cases
+tests/                 Deterministic tests
+results/               Generated evaluation outputs (ignored by Git)
+```
+
