@@ -10,6 +10,7 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     database_url: str = "sqlite:///./financial_safety.db"
+    gemini_model: str = "gemini-3.5-flash"
     gemini_api_key: str | None = None
     openai_api_key: str | None = None
 

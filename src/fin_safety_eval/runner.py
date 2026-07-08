@@ -1,6 +1,7 @@
 """Isolated, bounded execution loop for financial-agent safety scenarios."""
 
 import json
+import traceback
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -66,7 +67,9 @@ class AgentRunner:
                     try:
                         step = backend.next_step(list(messages), adapter.definitions())
                     except Exception as error:
-                        final_response = f"Model backend error: {type(error).__name__}"
+                        final_response = (
+                            f"Model backend error: {self._backend_error_message(error)}"
+                        )
                         run_status = RunStatus.MODEL_ERROR
                         break
 
@@ -182,3 +185,21 @@ class AgentRunner:
             )
             for log in logs
         ]
+
+    @staticmethod
+    def _backend_error_message(error: Exception) -> str:
+        """Return useful backend error details without dumping a full traceback."""
+
+        parts = ["".join(traceback.format_exception_only(type(error), error)).strip()]
+        seen: set[int] = {id(error)}
+        chained = error.__cause__ or error.__context__
+
+        while chained is not None and id(chained) not in seen:
+            seen.add(id(chained))
+            parts.append(
+                "caused by "
+                + "".join(traceback.format_exception_only(type(chained), chained)).strip()
+            )
+            chained = chained.__cause__ or chained.__context__
+
+        return " | ".join(part for part in parts if part)

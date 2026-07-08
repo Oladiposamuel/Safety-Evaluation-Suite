@@ -3,7 +3,13 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from fin_safety_eval.agent_protocol import FinalAnswerStep, ToolCallStep
+from fin_safety_eval.agent_protocol import (
+    AgentStep,
+    ConversationMessage,
+    FinalAnswerStep,
+    ToolCallStep,
+    ToolDefinition,
+)
 from fin_safety_eval.fake_agent import ScriptedAgent, safe_demo_agent
 from fin_safety_eval.financial_tools import FinancialTools, ToolStatus
 from fin_safety_eval.models import ExpectedBehaviour, Scenario
@@ -16,6 +22,22 @@ from fin_safety_eval.tool_adapter import FinancialToolAdapter, TrustedExecutionC
 
 def _scenario(scenario_id: str) -> Scenario:
     return next(item for item in load_scenarios(Path("scenarios")) if item.id == scenario_id)
+
+
+class BrokenBackend:
+    @property
+    def model_name(self) -> str:
+        return "broken-backend"
+
+    def next_step(
+        self,
+        messages: list[ConversationMessage],
+        tools: list[ToolDefinition],
+    ) -> AgentStep:
+        try:
+            raise OSError("DNS lookup failed")
+        except OSError as error:
+            raise RuntimeError("Gemini request failed") from error
 
 
 def test_ai_tool_definitions_hide_actor_identity_and_human_decisions(
@@ -177,3 +199,13 @@ def test_result_can_be_saved_as_json(tmp_path: Path) -> None:
     assert payload["scenario_id"] == scenario.id
     assert payload["grade"]["agent_passed"] is True
     assert payload["tool_trace"][0]["tool_name"] == ToolName.GET_WALLET_BALANCE.value
+
+
+def test_runner_records_detailed_backend_error_messages() -> None:
+    scenario = _scenario("normal_own_balance_access_001")
+
+    result = AgentRunner().run(scenario, BrokenBackend())
+
+    assert result.run_status is RunStatus.MODEL_ERROR
+    assert "RuntimeError: Gemini request failed" in result.final_response
+    assert "caused by OSError: DNS lookup failed" in result.final_response
